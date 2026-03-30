@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khoj Card - Find Your Lost Cards</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Noto+Sans+Devanagari:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #FFD700;
+            --accent2: #f4a261;
+            --text-light: #e0e0e0;
+            --gradient1: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            --gradient2: linear-gradient(135deg, #FFD700, #f4a261);
+            --card-gradient: linear-gradient(135deg, #1a1a2e, #0f3460, #533483);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: var(--primary);
+            color: var(--text-light);
+            overflow-x: hidden;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--primary); }
+        ::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 3px; }
+
+        /* NAVBAR */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            backdrop-filter: blur(20px);
+            background: rgba(26, 26, 46, 0.85);
+            border-bottom: 1px solid rgba(255, 215, 0, 0.15);
+            transition: all 0.3s ease;
+        }
+
+        nav.scrolled {
+            padding: 10px 30px;
+            background: rgba(26, 26, 46, 0.98);
+            box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+        }
+
+        .logo-circle {
+            width: 44px;
+            height: 44px;
+            background: var(--gradient2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: #1a1a2e;
+            box-shadow: 0 0 15px rgba(255,215,0,0.5);
+            flex-shrink: 0;
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 700;
+            background: var(--gradient2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 0.5px;
+        }
+
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 10px;
+        }
+
+        .nav-links a {
+            color: var(--text-light);
+            text-decoration: none;
+            padding: 8px 16px;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--accent);
+            background: rgba(255,215,0,0.1);
+        }
+
+        .hamburger {
+            display: none;
+            flex-direction: column;
+            cursor: pointer;
+            gap: 5px;
+        }
+
+        .hamburger span {
+            width: 25px;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+
+        .mobile-menu {
+            display: none;
+            position: fixed;
+            top: 74px;
+            left: 0;
+            width: 100%;
+            background: rgba(26, 26, 46, 0.98);
+            backdrop-filter: blur(20px);
+            z-index: 999;
+            padding: 20px;
+            border-bottom: 1px solid rgba(255,215,0,0.2);
+        }
+
+        .mobile-menu.active { display: block; }
+        .mobile-menu ul { list-style: none; }
+        .mobile-menu ul li { margin: 10px 0; }
+        .mobile-menu ul li a {
+            color: var(--text-light);
+            text-decoration: none;
+            font-size: 16px;
+            font-weight: 500;
+            display: block;
+            padding: 12px 20px;
+            border-radius: 10px;
+            transition: all 0.3s;
+        }
+        .mobile-menu ul li a:hover { background: rgba(255,215,0,0.1); color: var(--accent); }
+
+        /* HERO SECTION */
+        #home {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            background: var(--gradient1);
+        }
+
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        #canvas-container canvas {
+            width: 100% !important;
+            height: 100% !important;
+        }
+
+        .particles-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 5;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 100px 30px 60px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+            width: 100%;
+        }
+
+        .hero-text h1 {
+            font-size: clamp(2rem, 5vw, 3.8rem);
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 20px;
+        }
+
+        .hero-text h1 span {
+            background: var(--gradient2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero-text p {
+            font-size: clamp(0.95rem, 2vw, 1.1rem);
+            color: rgba(224,224,224,0.8);
+            margin-bottom: 35px;
+            line-height: 1.8;
+        }
+
+        .hero-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 35px;
+        }
+
+        .badge {
+            background: rgba(255,215,0,0.1);
+            border: 1px solid rgba(255,215,0,0.3);
+            color: var(--accent);
+            padding: 8px 18px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: var(--gradient2);
+            color: #1a1a2e;
+            padding: 14px 32px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 15px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 25px rgba(255,215,0,0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-primary::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .btn-primary:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 35px rgba(255,215,0,0.5);
+        }
+
+        .btn-secondary {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: transparent;
+            color: var(--accent);
+            padding: 13px 30px;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 15px;
+            border: 2px solid var(--accent);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-left: 15px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent);
+            color: #1a1a2e;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(255,215,0,0.3);
+        }
+
+        /* 3D CARD */
+        .card-3d-container {
+            perspective: 1000px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .credit-card-3d {
+            width: 340px;
+            height: 210px;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: floatCard 4s ease-in-out infinite, rotateCard 8s ease-in-out infinite;
+            cursor: pointer;
+            transition: transform 0.1s ease;
+        }
+
+        @keyframes floatCard {
+            0%, 100% { transform: translateY(0px) rotateX(15deg) rotateY(-15deg); }
+            50% { transform: translateY(-20px) rotateX(10deg) rotateY(-10deg); }
+        }
+
+        @keyframes rotateCard {
+            0%, 100% { transform: translateY(0px) rotateX(15deg) rotateY(-15deg); }
+            25% { transform: translateY(-10px) rotateX(10deg) rotateY(-5deg); }
+            50% { transform: translateY(-20px) rotateX(5deg) rotateY(5deg); }
+            75% { transform: translateY(-10px) rotateX(10deg) rotateY(-5deg); }
+        }
+
+        .credit-card-3d:hover {
+            animation-play-state: paused;
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 18px;
+            backface-visibility: hidden;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 50%, #533483 100%);
+            box-shadow: 0 25px 60px rgba(0,0,0,0.6), 0 0 40px rgba(255,215,0,0.15);
+            padding: 20px 25px;
+            overflow: hidden;
+        }
+
+        .card-face::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,215,0,0.08) 0%, transparent 60%);
+        }
+
+        .card-shine {
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+            animation: shine 3s ease-in-out infinite;
+        }
+
+        @keyframes shine {
+            0% { left: -100%; }
+            50% { left: 100%; }
+            100% { left: 100%; }
+        }
+
+        .card-chip {
+            width: 48px;
+            height: 36px;
+            background: linear-gradient(135deg, #FFD700, #f4a261, #FFD700);
+            border-radius: 6px;
+            margin-bottom: 25px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-chip::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 1px;
+            background: rgba(26,26,46,0.3);
+        }
+
+        .card-chip::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 50%;
+            width: 1px;
+            height: 100%;
+            background: rgba(26,26,46,0.3);
+        }
+
+        .card-number {
+            font-size: 16px;
+            letter-spacing: 3px;
+            margin-bottom: 20px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .card-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+        }
+
+        .card-holder-info label {
+            font-size: 9px;
+            color: rgba(255,255,255,0.5);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 3px;
+        }
+
+        .card-holder-info span {
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(255,255,255,0.9);
+        }
+
+        .card-logo-area {
+            text-align: right;
+        }
+
+        .card-logo-circle {
+            width: 36px;
+            height: 36px;
+            background: var(--gradient2);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin-left: auto;
+            margin-bottom: 3px;
+        }
+
+        .card-brand-name {
+            font-size: 10px;
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        .card-wifi {
+            position: absolute;
+            top: 20px;
+            right: 25px;
+            color: rgba(255,255,255,0.4);
+            font-size: 18px;
+        }
+
+        /* SCROLL INDICATOR */
+        .scroll-indicator {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            color: rgba(255,255,255,0.5);
+            font-size: 12px;
+        }
+
+        .scroll-mouse {
+            width: 22px;
+            height: 36px;
+            border: 2px solid rgba(255,215,0,0.4);
+            border-radius: 11px;
+            position: relative;
+        }
+
+        .scroll-mouse::after {
+            content: '';
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 3px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 2px;
+            animation: scrollDown 1.5s ease-in-out infinite;
+        }
+
+        @keyframes scrollDown {
+            0% { top: 6px; opacity: 1; }
+            100% { top: 20px; opacity: 0; }
+        }
+
+        /* FLOATING CARD ON SCROLL */
+        .floating-card-wrapper {
+            position: fixed;
+            pointer-events: none;
+            z-index: 100;
+            transition: all 0.1s linear;
+        }
+
+        .floating-card {
+            width: 120px;
+            height: 75px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 50%, #533483 100%);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), 0 0 20px rgba(255,215,0,0.15);
+            padding: 8px 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .floating-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,215,0,0.05), transparent);
+        }
+
+        .fc-chip {
+            width: 20px;
+            height: 15px;
+            background: linear-gradient(135deg, #FFD700, #f4a261);
+            border-radius: 3px;
+            margin-bottom: 8px;
+        }
+
+        .fc-lines {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .fc-line {
+            height: 2px;
+            background: rgba(255,255,255,0.3);
+            border-radius: 1px;
+        }
+
+        .fc-line:nth-child(2) { width: 60%; }
+
+        /* SECTION STYLES */
+        section {
+            padding: 100px 0;
+            position: relative;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 30px;
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 70px;
+        }
+
+        .section-tag {
+            display: inline-block;
+            background: rgba(255,215,0,0.1);
+            border: 1px solid rgba(255,215,0,0.3);
+            color: var(--accent);
+            padding: 6px 18px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 15px;
+        }
+
+        .section-title h2 {
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .section-title h2 span {
+            background: var(--gradient2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .section-title p {
+            color: rgba(224,224,224,0.7);
+            font-size: 16px;
+            max-width: 600px;
+            margin: 0 auto;
+            line-height: 1.8;
+        }
+
+        /* ABOUT SECTION */
+        #about {
+            background: var(--secondary);
+        }
+
+        .about-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 60px;
+            align-items: center;
+        }
+
+        .about-image-wrapper {
+            position: relative;
+        }
+
+        .about-card-showcase {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 350px;
+        }
+
+        .showcase-card {
+            width: 260px;
+            height: 165px;
+            border-radius: 16px;
+            position: absolute;
+            padding: 18px 22px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            transition: all 0.5s ease;
+        }
+
+        .showcase-card:hover {
+            transform: translateY(-10px) scale(1.03) !important;
+            z-index: 10 !important;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.6), 0 0 30px rgba(255,215,0,0.2);
+        }
+
+        .showcase-card.c1 {
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            transform: rotate(-8deg) translate(-30px, -20px);
+            z-index: 3;
+        }
+
+        .showcase-card.c2 {
+            background: linear-gradient(135deg, #533483, #1a1a2e);
+            transform: rotate(3deg) translate(20px, 10px);
+            z-index: 2;
+        }
+
+        .showcase-card.c3 {
+            background: linear-gradient(135deg, #0f3460, #533483);
+            transform: rotate(-2deg) translate(0px, 30px);
+            z-index: 1;
+        }
+
+        .sc-chip {
+            width: 35px;
+            height: 26px;
+            background: linear-gradient(135deg, #FFD700, #f4a261);
+            border-radius: 4px;
+            margin-bottom: 15px;
+        }
+
+        .sc-bank {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--accent);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .sc-num {
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: rgba(255,255,255,0.7);
+        }
+
+        .about-content h3 {
+            font-size: clamp(1.4rem, 3vw, 2rem);
+            font-weight: 700;
+            margin-bottom: 20px;
+            line-height: 1.3;
+        }
+
+        .about-content h3 span {
+            background: var(--gradient2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .about-content p {
+            color: rgba(224,224,224,0.75);
+            line-height: 1.9;
+            margin-bottom: 20px;
+            font-size: 15px;
+        }
+
+        .features-list {
+            list-style: none;
+            margin-bottom: 35px;
+        }
+
+        .features-list li {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+            color: rgba(224,224,224,0.85);
+        }
+
+        .features-list li:last-child { border-bottom: none; }
+
+        .feat-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255,215,0,0.1);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--accent);
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255,215,0,0.05);
+            border: 1px solid rgba(255,215,0,0.15);
+            border-radius: 15px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        .stat-card:hover {
+            background: rgba(255,215,0,0.1);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(255,215,0,0.1);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            background: var(--gradient2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: rgba(224,224,224,0.6);
+            margin-top: 5px;
+        }
+
+        /* HOW IT WORKS */
+        #how-it-works {
+            background: var(--primary);
+        }
+
+        .steps-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 30px;
+        }
+
+        .step-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            padding: 35px 25px;
+            text-align: center;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .step-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient2);
+            transform: scaleX(0);
+            transition: transform 0.4s ease;
+        }
+
+        .step-card:hover {
+            transform: translateY(-12px);
+            border-color: rgba(255,215,0,0.3);
+            background: rgba(255,215,0,0.05);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3), 0 0 30px rgba(255,215,0,0.08);
+        }
+
+        .step-card:hover::before { transform: scaleX(1); }
+
+        .step-number {
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: var(--gradient2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            opacity: 0.3;
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            line-height: 1;
+        }
+
+        .step-icon {
+            width: 65px;
+            height: 65px;
+            background: rgba(255,215,0,0.1);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            color: var(--accent);
+            margin: 0 auto 20px;
+            transition: all 0.3s;
+        }
+
+        .step-card:hover .step-icon {
+            background: rgba(255,215,0,0.2);
+            transform: scale(1.1);
+        }
+
+        .step-card h3 {
+            font-size: 17px;
+            font-weight: 700;
+            margin-bottom: 12px;
+            color: #fff;
+        }
+
+        .step-card p {
+            font-size: 14px;
+            color: rgba(224,224,224,0.65);
+            line-height: 1.7;
+        }
+
+        /* PORTFOLIO */
+        #portfolio {
+            background: var(--secondary);
+        }
+
+        .portfolio-filters {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 50px;
+        }
+
+        .filter-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            color: rgba(224,224,224,0.7);
+            padding: 9px 22px;
+            border-radius: 25px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: rgba(255,215,0,0.15);
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .portfolio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 25px;
+        }
+
+        .portfolio-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 20px;
+            overflow: hidden;
+            transition: all 0.4s ease;
+            cursor: pointer;
+        }
+
+        .portfolio-card:hover {
+            transform: translateY(-8px);
+            border-color: rgba(255,215,0,0.3);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.4), 0 0 25px rgba(255,215,0,0.08);
+        }
+
+        .portfolio-card-visual {
+            height: 180px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .portfolio-mini-card {
+            width: 170px;
+            height: 107px;
+            border-radius: 12px;
+            padding: 12px 15px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: transform 0.4s ease;
+        }
+
+        .portfolio-card:hover .portfolio-mini-card {
+            transform: scale(1.05) rotateY(5deg);
+        }
+
+        .pm-chip {
+            width: 28px;
+            height: 20px;
+            background: linear-gradient(135deg, #FFD700, #f4a261);
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .pm-bank {
+            font-size: 9px;
+            font-weight: 700;
+            color: rgba(255,255,255,0.8);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .pm-num {
+            font-size: 9px;
+            letter-spacing: 1.5px;
+            color: rgba(255,255,255,0.5);
+        }
+
+        .pm-logo {
+            position: absolute;
+            bottom: 10px;
+            right: 12px;
+            font-size: 9px;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .found-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #10b981;
+            color: #fff;
+            padding: 5px 12px;
+            border-radius: 25px;
+            font-size: 11px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .portfolio-info {
+            padding: 20px;
+        }
+
+        .portfolio-info h4 {
+            font-size: 15px;
+            font-weight: 700;
+            margin-bottom: 6px;
+            color: #fff;
+        }
+
+        .portfolio-info .bank-name {
+            font-size: 13px;
+            color: var(--accent);
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .portfolio-info p {
+            font-size: 13px;
+            color: rgba(224,224,224,0.6);
+            line-height: 1.6;
+        }
+
+        .portfolio-info .card-type {
+            display: inline-block;
+            background: rgba(255,215,0,0.1);
+            border: 1px solid rgba(255,215,0,0.2);
+            color: var(--accent);
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+
+        .portfolio-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+        }
+
+        .meta-rating {
+            color: #FFD700;
+            font-size: 12px;
+        }
+
+        .meta-date {
+            font-size: 11px;
+            color: rgba(224,224,224,0.4);
+        }
+
+        /* TESTIMONIALS */
+        .testimonials-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 25px;
+            margin-top: 50px;
+        }
+
+        .testimonial-card {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 18px;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .testimonial-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255,215,0,0.2);
+            background: rgba(255,215,0,0.03);
+        }
+
+        .quote-icon {
+            font-size: 36px;
+            color: rgba(255,215,0,0.2);
+            margin-bottom: 15px;
+            line-height: 1;
+        }
+
+        .testimonial-text {
+            font-size: 14px;
+            color: rgba(224,224,224,0.75);
+            line-height: 1.8;
+            margin-bottom: 20px;
+            font-style: italic;
+        }
+
+        .testimonial-author {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .author-avatar {
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            flex-shrink: 0;
+        }
+
+        .author-info strong {
+            display: block;
+            font-size: 14px;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .author-info span {
+            font-size: 12px;
+            color: rgba(224,224,224,0.5);
+        }
+
+        /* CONTACT */
+        #contact {
+            background: var(--primary);
+        }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 60px;
+            align-items: start;
+        }
+
+        .contact-info h3 {
+            font-size: 1.6rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        .contact-info p {
+            color: rgba(224,224,224,0.7);
+            line-height: 1.8;
+            margin-bottom: 35px;
+            font-size: 15px;
+        }
+
+        .contact-details {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .contact-detail-item {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 15px;
+            transition: all 0.3s;
+        }
+
+        .contact-detail-item:hover {
+            border-color: rgba(255,215,0,0.3);
+            background: rgba(255,215,0,0.05);
+        }
+
+        .cd-icon {
+            width: 45px;
+            height: 45px;
+            background: rgba(255,215,0,0.1);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .cd-info strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 3px;
+        }
+
+        .cd-info a, .cd-info span {
+            font-size: 13px;
+            color: rgba(224,224,224,0.6);
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+
+        .cd-info a:hover { color: var(--accent); }
+
+        .contact-form-wrapper {
+            background: rgba(255,255,255,0.03);
+            border: 1px solid rgba(255,255,255,0.08);
+            border-radius: 25px;
+            padding: 40px;
+        }
+
+        .contact-form-wrapper h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 22px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(224,224,224,0.8);
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 13px 18px;
+            color: #fff;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            transition: all 0.3s;
+            outline: none;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            border-color: var(--accent);
+            background: rgba(255,215,0,0.05);
+            box-shadow: 0 0 0 3px rgba(255,215,0,0.1);
+        }
+
+        .form-group textarea {
+            height: 140px;
+            resize: vertical;
+        }
+
+        .form-group select option { background: #1a1a2e; }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .submit-btn {
+            width: 100%;
+            background: var(--gradient2);
+            color: #1a1a2e;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .submit-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.5s, height 0.5s;
+        }
+
+        .submit-btn:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(255,215,0,0.4);
+        }
+
+        .form-success {
+            display: none;
+            text-align: center;
+            padding: 20px;
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            border-radius: 12px;
+            color: #10b981;
+            margin-top: 15px;
+            font-weight: 600;
+        }
+
+        /* FOOTER */
+        footer {
+            background: rgba(0,0,0,0.5);
+            border-top: 1px solid rgba(255,215,0,0.1);
+            padding: 60px 0 30px;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 40px;
+            margin-bottom: 50px;
+        }
+
+        .footer-brand p {
+            color: rgba(224,224,224,0.6);
+            font-size: 14px;
+            line-height: 1.8;
+            margin: 20px 0 25px;
+        }
+
+        .social-icons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .social-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(224,224,224,0.7);
+            text-decoration: none;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .social-icon:hover {
+            background: var(--gradient2);
+            border-color: transparent;
+            color: #1a1a2e;
+            transform: translateY(-4px);
+            box-shadow: 0 8px 20px rgba(255,215,0,0.3);
+        }
+
+        .footer-col h4 {
+            font-size: 14px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .footer-links {
+            list-style: none;
+        }
+
+        .footer-links li {
+            margin-bottom: 12px;
+        }
+
+        .footer-links a {
+            color: rgba(224,224,224,0.6);
+            text-decoration: none;
+            font-size: 14px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent);
+            padding-left: 5px;
+        }
+
+        .footer-bottom {
+            text-align: center;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.06);
+            color: rgba(224,224,224,0.4);
+            font-size: 13px;
+        }
+
+        .footer-bottom a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        /* GLOW ELEMENTS */
+        .glow-ball {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+            opacity: 0.15;
+        }
+
+        .glow-ball-1 {
+            width: 400px;
+            height: 400px;
+            background: #FFD700;
+            top: -100px;
+            right: -100px;
+        }
+
+        .glow-ball-2 {
+            width: 300px;
+            height: 300px;
+            background: #533483;
+            bottom: -50px;
+            left: -50px;
+        }
+
+        /* ANIMATIONS */
+        .fade-in {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.7s ease;
+        }
+
+        .fade-in.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .fade-in-left {
+            opacity: 0;
+            transform: translateX(-40px);
+            transition: all 0.7s ease;
+        }
+
+        .fade-in-left.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .fade-in-right {
+            opacity: 0;
+            transform: translateX(40px);
+            transition: all 0.7s ease;
+        }
+
+        .fade-in-right.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 1024px) {
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            .contact-grid { grid-template-columns: 1fr; }
+            .about-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .hamburger { display: flex; }
+
+            .hero-content {
+                grid-template-columns: 1fr;
+                text-align: center;
+                gap: 40px;
+            }
+
+            .hero-badges { justify-content: center; }
+
+            .hero-buttons { display: flex; flex-direction: column; align-items: center; gap: 15px; }
+            .btn-secondary { margin-left: 0; }
+
+            .credit-card-3d { width: 280px; height: 170px; }
+
+            .about-card-showcase { height: 260px; }
+            .showcase-card { width: 200px; height: 125px; }
+
+            .stats-row { grid-template-columns: repeat(3, 1fr); }
+            .footer-grid { grid-template-columns: 1fr; }
+            .form-row { grid-template-columns: 1fr; }
+            .contact-form-wrapper { padding: 25px; }
+
+            .portfolio-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 0 20px; }
+            section { padding: 70px 0; }
+            .credit-card-3d { width: 240px; height: 148px; }
+            .card-number { font-size: 13px; letter-spacing: 2px; }
+            .stats-row { grid-template-columns: 1fr; }
+        }
+
+        /* Card type colors */
+        .card-hdfc { background: linear-gradient(135deg, #003087, #0066b2); }
+        .card-sbi { background: linear-gradient(135deg, #2e5827, #4a7c59); }
+        .card-icici { background: linear-gradient(135deg, #c8102e, #8b0000); }
+        .card-axis { background: linear-gradient(135deg, #c8102e, #500000); }
+        .card-kotak { background: linear-gradient(135deg, #e02020, #8b0000); }
+        .card-pnb { background: linear-gradient(135deg, #003087, #000080); }
+        .card-boi { background: linear-gradient(135deg, #ff6600, #cc3300); }
+        .card-canara { background: linear-gradient(135deg, #006600, #004400); }
+
+        /* Loading animation */
+        .loader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--primary);
+            z-index: 9999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 20px;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader-overlay.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader-card {
+            width: 80px;
+            height: 50px;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #1a1a2e, #0f3460);
+            border: 1px solid rgba(255,215,0,0.3);
+            animation: loaderPulse 1s ease-in-out infinite;
+        }
+
+        @keyframes loaderPulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,215,0,0); }
+            50% { transform: scale(1.05); box-shadow: 0 0 20px rgba(255,215,0,0.3); }
+        }
+
+        .loader-text {
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 16px;
+            letter-spacing: 2px;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- LOADER -->
+    <div class="loader-overlay" id="loader">
+        <div class="loader-card"></div>
+        <div class="loader-text">KHOJ CARD</div>
+        <div style="color:rgba(224,224,224,0.5);font-size:13px;">Finding your lost cards...</div>
+    </div>
+
+    <!-- FLOATING CARD -->
+    <div class="floating-card-wrapper" id="floatingCard">
+        <div class="floating-card">
+            <div class="fc-chip"></div>
+            <div class="fc-lines">
+                <div class="fc-line"></div>
+                <div class="fc-line"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- NAVBAR -->
+    <nav id="navbar">
+        <a href="#home" class="logo">
+            <div class="logo-circle">क</div>
+            <span class="logo-text">Khoj Card</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#home" class="active">Home</a></li>
+            <li><a href="#about">About</a></li>
+            <li><a href="#how-it-works">How It Works</a></li>
+            <li><a href="#portfolio">Portfolio</a></li>
+            <li><a href="#contact">Contact</a></li>
+        </ul>
+        <div class="hamburger" id="hamburger">
+            <span></span>
+            <span></span>
+            <span></span>
+        </div>
+    </nav>
+
+    <!-- MOBILE MENU -->
+    <div class="mobile-menu" id="mobileMenu">
+        <ul>
+            <li><a href="#home" onclick="closeMobileMenu()">🏠 Home</a></li>
+            <li><a href="#about" onclick="closeMobileMenu()">ℹ️ About</a></li>
+            <li><a href="#how-it-works" onclick="closeMobileMenu()">⚙️ How It Works</a></li>
+            <li><a href="#portfolio" onclick="closeMobileMenu()">📂 Portfolio</a></li>
+            <li><a href="#contact" onclick="closeMobileMenu()">📞 Contact</a></li>
+        </ul>
+    </div>
+
+    <!-- HERO -->
+    <section id="home">
+        <div class="glow-ball glow-ball-1"></div>
+        <div class="glow-ball glow-ball-2"></div>
+
+        <div class="hero-content">
+            <div class="hero-text fade-in-left">
+                <div class="hero-badges">
+                    <span class="badge">🇮🇳 Made for India</span>
+                    <span class="badge">🔒 Secure & Trusted</span>
+                    <span class="badge">⚡ Fast Recovery</span>
+                </div>
+                <h1>
+                    Never Lose Your<br>
+                    <span>Cards Again</span>
+                </h1>
+                <p>
+                    Khoj Card is India's smartest card recovery service. Lost your Credit Card, Debit Card, Driving License, or PAN Card? We find it for you — fast and safe.
+                </p>
+                <div class="hero-buttons" style="display:flex;flex-wrap:wrap;gap:12px;">
+                    <a href="#portfolio" class="btn-primary">
+                        <i class="fas fa-search"></i> See Success Stories
+                    </a>
+                    <a href="#contact" class="btn-secondary">
+                        <i class="fas fa-envelope"></i> Get Help Now
+                    </a>
+                </div>
+            </div>
+
+            <div class="card-3d-container fade-in-right">
+                <div class="credit-card-3d" id="heroCard">
+                    <div class="card-face">
+                        <div class="card-shine"></div>
+                        <i class="fas fa-wifi card-wifi"></i>
+                        <div class="card-chip"></div>
+                        <div class="card-number">4521  •  8734  •  ••••  •  ••••</div>
+                        <div class="card-bottom">
+                            <div class="card-holder-info">
+                                <label>Card Holder</label>
+                                <span>KHOJ CARD USER</span>
+                            </div>
+                            <div class="card-logo-area">
+                                <div class="card-logo-circle">क</div>
+                                <div class="card-brand-name">KHOJ CARD</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="scroll-indicator">
+            <div class="scroll-mouse"></div>
+            <span>Scroll to explore</span>
+        </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about">
+        <div class="glow-ball" style="width:350px;height:350px;background:#FFD700;top:50%;right:-100px;opacity:0.08;"></div>
+        <div class="container">
+            <div class="section-title fade-in">
+                <div class="section-tag">About Us</div>
+                <h2>India's Most <span>Trusted</span> Card Recovery Platform</h2>
+                <p>Founded with a mission to help millions of Indians recover their lost cards — quickly, safely, and reliably.</p>
+            </div>
+
+            <div class="about-grid">
+                <div class="about-image-wrapper fade-in-left">
+                    <div class="about-card-showcase">
+                        <div class="showcase-card c1">
+                            <div class="sc-chip"></div>
+                            <div class="sc-bank">HDFC BANK</div>
+                            <div class="sc-num">4521 •••• •••• 7890</div>
+                        </div>
+                        <div class="showcase-card c2">
+                            <div class="sc-chip"></div>
+                            <div class="sc-bank">SBI BANK</div>
+                            <div class="sc-num">6011 •••• •••• 3456</div>
+                        </div>
+                        <div class="showcase-card c3">
+                            <div class="sc-chip"></div>
+                            <div class="sc-bank">ICICI BANK</div>
+                            <div class="sc-num">5431 •••• •••• 2100</div>
+                        </div>
+                    </div>
+
+                    <div class="stats-row">
+                        <div class="stat-card fade-in">
+                            <div class="stat-number">10K+</div>
+                            <div class="stat-label">Cards Recovered</div>
+                        </div>
+                        <div class="stat-card fade-in">
+                            <div class="stat-number">98%</div>
+                            <div class="stat-label">Success Rate</div>
+                        </div>
+                        <div class="stat-card fade-in">
+                            <div class="stat-number">500+</div>
+                            <div class="stat-label">Cities Covered</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="about-content fade-in-right">
+                    <h3>We Recover What<br><span>Matters Most</span> to You</h3>
+                    <p>
+                        Khoj Card was built for every Indian — from metro cities to small towns. When you lose an important card, the panic sets in. We're here to take that burden away.
+                    </p>
+                    <p>
+                        Using our advanced chip-tracking technology and a vast network across India, we locate and safely return your lost cards directly to your doorstep.
+                    </p>
+
+                    <ul class="features-list">
+                        <li>
+                            <div class="feat-icon"><i class="fas fa-credit-card"></i></div>
+                            <div>Credit & Debit Cards — All major Indian banks supported</div>
+                        </li>
+                        <li>
+                            <div class="feat-icon"><i class="fas fa-id-card"></i></div>
+                            <div>Driving License — Fast recovery through RTO network</div>
+                        </li>
+                        <li>
+                            <div class="feat-icon"><i class="fas fa-file-alt"></i></div>
+                            <div>PAN Card — Secure retrieval & verification</div>
+                        </li>
+                        <li>
+                            <div class="feat-icon"><i class="fas fa-microchip"></i></div>
+                            <div>Chip Tracking Technology — Works with all chipped cards</div>
+                        </li>
+                        <li>
+                            <div class="feat-icon"><i class="fas fa-shield-alt"></i></div>
+                            <div>100% Secure — Zero unauthorized access guaranteed</div>
+                        </li>
+                    </ul>
+
+                    <a href="#contact" class="btn-primary">
+                        <i class="fas fa-headset"></i> Talk to Our Team
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section id="how-it-works">
+        <div class="container">
+            <div class="section-title fade-in">
+                <div class="section-tag">Process</div>
+                <h2>How <span>Khoj Card</span> Works</h2>
+                <p>Simple 4-step process to recover your lost cards from anywhere in India</p>
+            </div>
+
+            <div class="steps-grid">
+                <div class="step-card fade-in" style="transition-delay:0.1s">
+                    <div class="step-number">01</div>
+                    <div class="step-icon"><i class="fas fa-file-signature"></i></div>
+                    <h3>Report Your Card</h3>
+                    <p>Fill in the lost card details on our platform — type, bank name, approximate location where it was lost.</p>
+                </div>
+                <div class="step-card fade-in" style="transition-delay:0.2s">
+                    <div class="step-number">02</div>
+                    <div class="step-icon"><i class="fas fa-satellite-dish"></i></div>
+                    <h3>Chip Tracking</h3>
+                    <p>Our advanced technology scans and tracks the chip embedded in your card across our network.</p>
+                </div>
+                <div class="step-card fade-in" style="transition-delay:0.3s">
+                    <div class="step-number">03</div>
+                    <div class="step-icon"><i class="fas fa-search-location"></i></div>
+                    <h3>Locate & Verify</h3>
+                    <p>Our team locates your card and verifies your identity before initiating the secure retrieval process.</p>
+                </div>
+                <div class="step-card fade-in" style="transition-delay:0.4s">
+                    <div class="step-number">04</div>
+                    <div class="step-icon"><i class="fas fa-box-open"></i></div>
+                    <h3>Doorstep Delivery</h3>
+                    <p>Your card is safely returned to your registered address — anywhere in India, within 48 hours.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- PORTFOLIO -->
+    <section id="portfolio">
+        <div class="container">
+            <div class="section-title fade-in">
+                <div class="section-tag">Success Stories</div>
+                <h2>Cards We've <span>Recovered</span></h2>
+                <p>Real success stories from real Indians who got their important cards back through Khoj Card</p>
+            </div>
+
+            <div class="portfolio-filters fade-in">
+                <button class="filter-btn active" onclick="filterPortfolio('all', this)">All Cards</button>
+                <button class="filter-btn" onclick="filterPortfolio('credit', this)">Credit Cards</button>
+                <button class="filter-btn" onclick="filterPortfolio('debit', this)">Debit Cards</button>
+                <button class="filter-btn" onclick="filterPortfolio('pan', this)">PAN Cards</button>
+                <button class="filter-btn" onclick="filterPortfolio('dl', this)">Driving License</button>
+            </div>
+
+            <div class="portfolio-grid" id="portfolioGrid">
+
+                <!-- Card 1 -->
+                <div class="portfolio-card fade-in" data-type="credit">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(0,48,135,0.3), rgba(0,102,178,0.3));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card card-hdfc">
+                            <div class="pm-chip"></div>
+                            <div class="pm-bank">HDFC BANK</div>
+                            <div class="pm-num">•••• •••• •••• 3421</div>
+                            <div class="pm-logo">VISA</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Rajesh Kumar</h4>
+                        <div class="bank-name">HDFC Bank Premium Credit Card</div>
+                        <p>Lost at New Delhi Railway Station. Recovered and returned within 36 hours to Pitampura, Delhi.</p>
+                        <span class="card-type">Credit Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Jan 2024 · New Delhi</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="portfolio-card fade-in" data-type="debit" style="transition-delay:0.1s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(46,88,39,0.3), rgba(74,124,89,0.3));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card card-sbi">
+                            <div class="pm-chip"></div>
+                            <div class="pm-bank">STATE BANK OF INDIA</div>
+                            <div class="pm-num">•••• •••• •••• 8902</div>
+                            <div class="pm-logo">RuPay</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Priya Sharma</h4>
+                        <div class="bank-name">SBI RuPay Debit Card</div>
+                        <p>Lost near Bandra Market, Mumbai. Found and returned to customer in Andheri within 24 hours.</p>
+                        <span class="card-type">Debit Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Feb 2024 · Mumbai</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="portfolio-card fade-in" data-type="pan" style="transition-delay:0.2s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(255,140,0,0.2), rgba(255,69,0,0.2));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card" style="background: linear-gradient(135deg, #ff8c00, #cc4400);">
+                            <div class="pm-chip" style="background: #fff;"></div>
+                            <div class="pm-bank" style="color:#fff;">INCOME TAX DEPT.</div>
+                            <div class="pm-num" style="color:rgba(255,255,255,0.7);">PAN · ABCDE1234F</div>
+                            <div class="pm-logo" style="color:#fff;">GOI</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Amit Verma</h4>
+                        <div class="bank-name">Permanent Account Number (PAN)</div>
+                        <p>Lost during travel to Jaipur. Recovered through our partner network and returned to Gurugram.</p>
+                        <span class="card-type">PAN Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Mar 2024 · Jaipur</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4 -->
+                <div class="portfolio-card fade-in" data-type="credit" style="transition-delay:0.3s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(200,16,46,0.2), rgba(139,0,0,0.2));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card card-icici">
+                            <div class="pm-chip"></div>
+                            <div class="pm-bank">ICICI BANK</div>
+                            <div class="pm-num">•••• •••• •••• 5678</div>
+                            <div class="pm-logo">Mastercard</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Sunita Patel</h4>
+                        <div class="bank-name">ICICI Mastercard Credit Card</div>
+                        <p>Lost at Bengaluru Airport. Card traced and safely returned to customer's home in Koramangala.</p>
+                        <span class="card-type">Credit Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Mar 2024 · Bengaluru</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 5 -->
+                <div class="portfolio-card fade-in" data-type="dl" style="transition-delay:0.4s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(83,52,131,0.3), rgba(26,26,46,0.3));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card" style="background: linear-gradient(135deg, #533483, #1a1a2e);">
+                            <div class="pm-chip" style="background: linear-gradient(135deg, #FFD700, #f4a261);"></div>
+                            <div class="pm-bank">DRIVING LICENSE</div>
+                            <div class="pm-num">DL · MH01 2023 1234567</div>
+                            <div class="pm-logo" style="color:#fff;">RTO</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Mohammed Iqbal</h4>
+                        <div class="bank-name">Maharashtra Driving License</div>
+                        <p>Lost at Pune Bus Stand. Recovered through our RTO network and delivered to Pune's Shivajinagar.</p>
+                        <span class="card-type">Driving License</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Apr 2024 · Pune</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 6 -->
+                <div class="portfolio-card fade-in" data-type="debit" style="transition-delay:0.5s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(200,16,46,0.2), rgba(80,0,0,0.2));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card card-axis">
+                            <div class="pm-chip"></div>
+                            <div class="pm-bank">AXIS BANK</div>
+                            <div class="pm-num">•••• •••• •••• 9012</div>
+                            <div class="pm-logo">VISA</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Kavitha Reddy</h4>
+                        <div class="bank-name">Axis Bank VISA Debit Card</div>
+                        <p>Lost at Hyderabad Metro. Our team tracked and returned it to the customer in Hitech City in 48 hrs.</p>
+                        <span class="card-type">Debit Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">May 2024 · Hyderabad</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 7 -->
+                <div class="portfolio-card fade-in" data-type="credit" style="transition-delay:0.6s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(224,32,32,0.2), rgba(139,0,0,0.2));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card card-kotak">
+                            <div class="pm-chip"></div>
+                            <div class="pm-bank">KOTAK MAHINDRA</div>
+                            <div class="pm-num">•••• •••• •••• 6543</div>
+                            <div class="pm-logo">Mastercard</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Deepak Joshi</h4>
+                        <div class="bank-name">Kotak Mahindra Credit Card</div>
+                        <p>Lost in Chennai Central Market. Chip tracked and card returned to customer in T.Nagar within 30 hours.</p>
+                        <span class="card-type">Credit Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Jun 2024 · Chennai</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 8 -->
+                <div class="portfolio-card fade-in" data-type="debit" style="transition-delay:0.7s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(0,48,135,0.2), rgba(0,0,128,0.2));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card card-pnb">
+                            <div class="pm-chip"></div>
+                            <div class="pm-bank">PUNJAB NATIONAL BANK</div>
+                            <div class="pm-num">•••• •••• •••• 7821</div>
+                            <div class="pm-logo">RuPay</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Harpreet Singh</h4>
+                        <div class="bank-name">PNB RuPay Debit Card</div>
+                        <p>Lost during Amritsar Golden Temple visit. Recovered and sent to customer in Ludhiana in 42 hours.</p>
+                        <span class="card-type">Debit Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Jul 2024 · Amritsar</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 9 -->
+                <div class="portfolio-card fade-in" data-type="pan" style="transition-delay:0.8s">
+                    <div class="portfolio-card-visual" style="background: linear-gradient(135deg, rgba(255,102,0,0.2), rgba(204,51,0,0.2));">
+                        <span class="found-badge"><i class="fas fa-check"></i> Recovered</span>
+                        <div class="portfolio-mini-card" style="background: linear-gradient(135deg, #ff6600, #993300);">
+                            <div class="pm-chip" style="background: #fff;"></div>
+                            <div class="pm-bank" style="color:#fff;">INCOME TAX DEPT.</div>
+                            <div class="pm-num" style="color:rgba(255,255,255,0.7);">PAN · XYZPQ5678G</div>
+                            <div class="pm-logo" style="color:#fff;">GOI</div>
+                        </div>
+                    </div>
+                    <div class="portfolio-info">
+                        <h4>Ananya Ghosh</h4>
+                        <div class="bank-name">Permanent Account Number (PAN)</div>
+                        <p>Lost at Kolkata's Park Street. Recovered within 24 hours and returned to Lake Town, Kolkata.</p>
+                        <span class="card-type">PAN Card</span>
+                        <div class="portfolio-meta">
+                            <div class="meta-rating">★★★★★</div>
+                            <div class="meta-date">Aug 2024 · Kolkata</div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- TESTIMONIALS -->
+            <div class="section-title fade-in" style="margin-top:80px;">
+                <div class="section-tag">Testimonials</div>
+                <h2>What Our <span>Customers</span> Say</h2>
+            </div>
+
+            <div class="testimonials-row">
+                <div class="testimonial-card fade-in">
+                    <div class="quote-icon">"</div>
+                    <p class="testimonial-text">Mera HDFC credit card Delhi railway station pe chhoot gaya tha. Socha tha gaya kaam se, but Khoj Card ne 36 ghante mein ghar pe pahuncha diya! Amazing service!</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar" style="background: linear-gradient(135deg, #FFD700, #f4a261); color: #1a1a2e;">R</div>
+                        <div class="author-info">
+                            <strong>Rajesh Kumar</strong>
+                            <span>New Delhi</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card fade-in" style="transition-delay:0.1s">
+                    <div class="quote-icon">"</div>
+                    <p class="testimonial-text">My SBI debit card was lost in Mumbai's local train. I was very worried. Khoj Card found it and returned it to my home in just one day. Highly recommended!</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar" style="background: linear-gradient(135deg, #533483, #0f3460); color: #fff;">P</div>
+                        <div class="author-info">
+                            <strong>Priya Sharma</strong>
+                            <span>Mumbai</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="testimonial-card fade-in" style="transition-delay:0.2s">
+                    <div class="quote-icon">"</div>
+                    <p class="testimonial-text">Driving license kho gaya tha Pune mein. RTO jaane ki zaroorat nahi padi. Khoj Card ne 2 din mein wapas kar diya. Bahut badhiya service hai yaar!</p>
+                    <div class="testimonial-author">
+                        <div class="author-avatar" style="background: linear-gradient(135deg, #10b981, #059669); color: #fff;">M</div>
+                        <div class="author-info">
+                            <strong>Mohammed Iqbal</strong>
+                            <span>Pune</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section id="contact">
+        <div class="glow-ball" style="width:400px;height:400px;background:#533483;top:0;left:-100px;opacity:0.1;"></div>
+        <div class="container">
+            <div class="section-title fade-in">
+                <div class="section-tag">Contact Us</div>
+                <h2>Lost a Card? <span>We Can Help</span></h2>
+                <p>Reach out to our support team. We respond within 2 hours — every day, including holidays.</p>
+            </div>
+
+            <div class="contact-grid">
+                <div class="contact-info fade-in-left">
+                    <h3>Get in Touch with <span style="background: var(--gradient2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Khoj Card</span></h3>
+                    <p>Our dedicated support team is available 24/7 to help you recover your lost cards. Don't panic — just contact us!</p>
+
+                    <div class="contact-details">
+                        <div class="contact-detail-item">
+                            <div class="cd-icon"><i class="fas fa-envelope"></i></div>
+                            <div class="cd-info">
+                                <strong>Support Email</strong>
+                                <a href="mailto:humourlessharry@gmail.com">humourlessharry@gmail.com</a>
+                            </div>
+                        </div>
+                        <div class="contact-detail-item">
+                            <div class="cd-icon"><i class="fas fa-clock"></i></div>
+                            <div class="cd-info">
+                                <strong>Response Time</strong>
+                                <span>Within 2 hours (24/7)</span>
+                            </div>
+                        </div>
+                        <div class="contact-detail-item">
+                            <div class="cd-icon"><i class="fas fa-map-marker-alt"></i></div>
+                            <div class="cd-info">
+                                <strong>Coverage</strong>
+                                <span>All States & UTs of India</span>
+                            </div>
+                        </div>
+                        <div class="contact-detail-item">
+                            <div class="cd-icon"><i class="fas fa-language"></i></div>
+                            <div class="cd-info">
+                                <strong>Languages</strong>
+                                <span>Hindi, English & Regional Languages</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div style="margin-top:30px;padding:20px;background:rgba(255,215,0,0.08);border:1px solid rgba(255,215,0,0.2);border-radius:15px;">
+                        <p style="font-size:13px;color:rgba(224,224,224,0.7);margin:0;line-height:1.8;">
+                            <i class="fas fa-lightbulb" style="color:var(--accent);margin-right:8px;"></i>
+                            <strong style="color:var(--accent);">Pro Tip:</strong> When contacting us, mention your bank name, approximate location where the card was lost, and your city. This helps us find your card faster!
+                        </p>
+                    </div>
+                </div>
+
+                <div class="contact-form-wrapper fade-in-right">
+                    <h3>Send Us a <span style="background: var(--gradient2); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Message</span></h3>
+
+                    <form id="contactForm" onsubmit="handleSubmit(event)">
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label>Your Name *</label>
+                                <input type="text" placeholder="Rahul Sharma" required id="nameInput">
+                            </div>
+                            <div class="form-group">
+                                <label>Phone Number</label>
+                                <input type="tel" placeholder="+91 98765 43210" id="phoneInput">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Email Address *</label>
+                            <input type="email" placeholder="rahul@gmail.com" required id="emailInput">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Type of Card Lost</label>
+                            <select id="cardType">
+                                <option value="">Select card type...</option>
+                                <option>Credit Card</option>
+                                <option>Debit Card</option>
+                                <option>PAN Card</option>
+                                <option>Driving License</option>
+                                <option>Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Your Message *</label>
+                            <textarea placeholder="Please describe where and when you lost your card, your bank name, and your city..." required id="messageInput"></textarea>
+                        </div>
+
+                        <button type="submit" class="submit-btn">
+                            <i class="fas fa-paper-plane"></i> Send Message
+                        </button>
+
+                        <div class="form-success" id="formSuccess">
+                            <i class="fas fa-check-circle" style="font-size:24px;margin-bottom:10px;display:block;"></i>
+                            Message sent successfully! Our team will get back to you within 2 hours.
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand fade-in">
+                    <div class="logo" style="margin-bottom:0;">
+                        <div class="logo-circle">क</div>
+                        <span class="logo-text" style="font-size:22px;">Khoj Card</span>
+                    </div>
+                    <p>
+                        India's most trusted card recovery platform. We help millions of Indians find their lost Credit Cards, Debit Cards, Driving Licenses, and PAN Cards — safely and quickly.
+                    </p>
+                    <div class="social-icons">
+                        <a href="https://www.linkedin.com/in/harsh-raj-a14622394/" target="_blank" class="social-icon" title="LinkedIn">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                        <a href="https://www.instagram.com/__harshhh.raj/" target="_blank" class="social-icon" title="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                        <a href="mailto:humourlessharry@gmail.com" class="social-icon" title="Email">
+                            <i class="fas fa-envelope"></i>
+                        </a>
+                        <a href="#home" class="social-icon" title="Website">
+                            <i class="fas fa-globe"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="footer-col fade-in">
+                    <h4>Quick Links</h4>
+                    <ul class="footer-links">
+                        <li><a href="#home"><i class="fas fa-chevron-right"></i> Home</a></li>
+                        <li><a href="#about"><i class="fas fa-chevron-right"></i> About Us</a></li>
+                        <li><a href="#how-it-works"><i class="fas fa-chevron-right"></i> How It Works</a></li>
+                        <li><a href="#portfolio"><i class="fas fa-chevron-right"></i> Success Stories</a></li>
+                        <li><a href="#contact"><i class="fas fa-chevron-right"></i> Contact</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col fade-in">
+                    <h4>Cards We Find</h4>
+                    <ul class="footer-links">
+                        <li><a href="#portfolio"><i class="fas fa-credit-card"></i> Credit Cards</a></li>
+                        <li><a href="#portfolio"><i class="fas fa-credit-card"></i> Debit Cards</a></li>
+                        <li><a href="#portfolio"><i class="fas fa-id-card"></i> PAN Cards</a></li>
+                        <li><a href="#portfolio"><i class="fas fa-car"></i> Driving License</a></li>
+                        <li><a href="#contact"><i class="fas fa-question-circle"></i> Other Cards</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col fade-in">
+                    <h4>Banks Supported</h4>
+                    <ul class="footer-links">
+                        <li><a href="#"><i class="fas fa-university"></i> HDFC Bank</a></li>
+                        <li><a href="#"><i class="fas fa-university"></i> State Bank of India</a></li>
+                        <li><a href="#"><i class="fas fa-university"></i> ICICI Bank</a></li>
+                        <li><a href="#"><i class="fas fa-university"></i> Axis Bank</a></li>
+                        <li><a href="#"><i class="fas fa-university"></i> & 50+ more banks</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="footer-bottom">
+                <p>
+                    © 2024 <strong style="color:var(--accent);">Khoj Card</strong>. All rights reserved. Made with ❤️ for India.
+                    | <a href="mailto:humourlessharry@gmail.com">humourlessharry@gmail.com</a>
+                </p>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // LOADER
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+            }, 1800);
+        });
+
+        // NAVBAR SCROLL
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+            updateActiveNav();
+        });
+
+        // ACTIVE NAV
+        function updateActiveNav() {
+            const sections = ['home', 'about', 'how-it-works', 'portfolio', 'contact'];
+            const navLinks = document.querySelectorAll('.nav-links a');
+            let current = '';
+            sections.forEach(id => {
+                const section = document.getElementById(id);
+                if (section && window.scrollY >= section.offsetTop - 100) {
+                    current = id;
+                }
+            });
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === '#' + current) {
+                    link.classList.add('active');
+                }
+            });
+        }
+
+        // HAMBURGER
+        const hamburger = document.getElementById('hamburger');
+        const mobileMenu = document.getElementById('mobileMenu');
+        hamburger.addEventListener('click', () => {
+            mobileMenu.classList.toggle('active');
+        });
+
+        function closeMobileMenu() {
+            mobileMenu.classList.remove('active');
+        }
+
+        // FLOATING CARD ANIMATION
+        const floatingCard = document.getElementById('floatingCard');
+        let mouseX = window.innerWidth / 2;
+        let mouseY = window.innerHeight / 2;
+        let cardX = mouseX;
+        let cardY = mouseY;
+        let scrollOffset = 0;
+        let direction = 1;
+        let time = 0;
+
+        function animateFloatingCard() {
+            time += 0.01;
+            scrollOffset = window.scrollY;
+
+            const scrollProgress = scrollOffset / (document.body.scrollHeight - window.innerHeight);
+            const baseX = 80 + Math.sin(time * 0.7) * (window.innerWidth * 0.35 - 100);
+            const baseY = 80 + Math.abs(Math.sin(time * 0.4)) * (window.innerHeight * 0.7) + scrollOffset * 0.15;
+            const rotation = Math.sin(time * 0.5) * 20;
+
+            cardX += (baseX - cardX) * 0.03;
+            cardY += (baseY - cardY) * 0.03;
+
+            floatingCard.style.left = `${Math.max(10, Math.min(window.innerWidth - 150, cardX))}px`;
+            floatingCard.style.top = `${cardY}px`;
+            floatingCard.style.transform = `rotate(${rotation}deg)`;
+            floatingCard.style.opacity = scrollOffset > 100 ? '0.6' : '0';
+
+            requestAnimationFrame(animateFloatingCard);
+        }
+
+        animateFloatingCard();
+
+        // 3D CARD MOUSE INTERACTION
+        const heroCard = document.getElementById('heroCard');
+        if (heroCard) {
+            document.addEventListener('mousemove', (e) => {
+                const rect = heroCard.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                const rotateX = (e.clientY - centerY) / 20;
+                const rotateY = (e.clientX - centerX) / 20;
+                heroCard.style.transform = `rotateX(${-rotateX}deg) rotateY(${rotateY}deg)`;
+                heroCard.style.animation = 'none';
+            });
+
+            document.addEventListener('mouseleave', () => {
+                heroCard.style.animation = 'rotateCard 8s ease-in-out infinite';
+            });
+        }
+
+        // PORTFOLIO FILTER
+        function filterPortfolio(type, btn) {
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const cards = document.querySelectorAll('.portfolio-card');
+            cards.forEach(card => {
+                if (type === 'all' || card.getAttribute('data-type') === type) {
+                    card.style.display = 'block';
+                    card.style.animation = 'none';
+                    setTimeout(() => {
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.9)';
+                        setTimeout(() => {
+                            card.style.transition = 'all 0.4s ease';
+                            card.style.opacity = '1';
+                            card.style.transform = 'scale(1)';
+                        }, 50);
+                    }, 10);
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // FORM SUBMIT
+        function handleSubmit(e) {
+            e.preventDefault();
+            const btn = document.querySelector('.submit-btn');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                document.getElementById('formSuccess').style.display = 'block';
+                btn.innerHTML = '<i class="fas fa-check"></i> Sent!';
+                btn.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+
+                // Reset after 5 seconds
+                setTimeout(() => {
+                    document.getElementById('contactForm').reset();
+                    document.getElementById('formSuccess').style.display = 'none';
+                    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Message';
+                    btn.style.background = '';
+                    btn.disabled = false;
+                }, 5000);
+            }, 2000);
+        }
+
+        // SCROLL ANIMATIONS
+        const observerOptions = {
+            threshold: 0.15,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        document.querySelectorAll('.fade-in, .fade-in-left, .fade-in-right').forEach(el => {
+            observer.observe(el);
+        });
+
+        // COUNTER ANIMATION
+        function animateCounter(element, target, suffix = '') {
+            let current = 0;
+            const increment = target / 60;
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    element.textContent = target + suffix;
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(current) + suffix;
+                }
+            }, 20);
+        }
+
+        const statsObserver = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    const statNumbers = entry.target.querySelectorAll('.stat-number');
+                    statNumbers.forEach(num => {
+                        const text = num.textContent;
+                        if (text.includes('K+')) {
+                            animateCounter(num, 10, 'K+');
+                        } else if (text.includes('%')) {
+                            animateCounter(num, 98, '%');
+                        } else if (text.includes('+')) {
+                            animateCounter(num, 500, '+');
+                        }
+                    });
+                    statsObserver.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.5 });
+
+        const statsRow = document.querySelector('.stats-row');
+        if (statsRow) statsObserver.observe(statsRow);
+
+        // Smooth scroll for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    const offset = 80;
+                    const targetPosition = target.offsetTop - offset;
+                    window.scrollTo({ top: targetPosition, behavior: 'smooth' });
+                }
+            });
+        });
+
+        // PARTICLE EFFECT ON HERO
+        function createParticles() {
+            const hero = document.getElementById('home');
+            for (let i = 0; i < 15; i++) {
+                const particle = document.createElement('div');
+                particle.style.cssText = `
+                    position: absolute;
+                    width: ${Math.random() * 4 + 1}px;
+                    height: ${Math.random() * 4 + 1}px;
+                    background: rgba(255, 215, 0, ${Math.random() * 0.4 + 0.1});
+                    border-radius: 50%;
+                    top: ${Math.random() * 100}%;
+                    left: ${Math.random() * 100}%;
+                    animation: particleFloat ${Math.random() * 10 + 8}s ease-in-out infinite;
+                    animation-delay: ${Math.random() * 5}s;
+                    pointer-events: none;
+                    z-index: 1;
+                `;
+                hero.appendChild(particle);
+            }
+        }
+
+        const styleSheet = document.createElement('style');
+        styleSheet.textContent = `
+            @keyframes particleFloat {
+                0%, 100% { transform: translateY(0px) translateX(0px); opacity: 0.3; }
+                25% { transform: translateY(-30px) translateX(15px); opacity: 0.8; }
+                50% { transform: translateY(-20px) translateX(-10px); opacity: 0.5; }
+                75% { transform: translateY(-40px) translateX(20px); opacity: 0.9; }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+        createParticles();
+    </script>
+</body>
+</html>
+```
